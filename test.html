@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignment Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        input:disabled, select:disabled {
+            background-color: #e5e7eb;
+            cursor: not-allowed;
+            color: #6b7280;
+        }
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        /* Animation for the result card */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #top-sheet-print-area {
+            position: relative;
+        }
+        
+        #top-sheet-print-area > div {
+            position: relative;
+            z-index: 1;
+        }
+
+        #top-sheet-print-area::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            height: 80%;
+            background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHpIsFwZIf_VzAwbvrz3SxOQPOIdHcD9b8Tg&s');
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: contain;
+            opacity: 0.1;
+            z-index: 0;
+        }
+
+        /* Print-specific styles */
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #top-sheet-print-area, #top-sheet-print-area * {
+                visibility: visible;
+            }
+            #top-sheet-print-area {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 0;
+                margin: auto;
+                width: 210mm;
+                height: 297mm;
+                border: none;
+                padding: 1in;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl bg-white rounded-xl shadow-lg p-8 space-y-8">
+        <div class="text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 underline">Assignment Generator</h1>
+            <p class="mt-2 text-gray-600">Enter your details to generate your assignment.</p>
+        </div>
+
+        <form id="assignment-form" class="space-y-6">
+            <div>
+                <label for="roll-number" class="block text-lg font-medium text-gray-700">Roll Number</label>
+                <input type="text" id="roll-number" name="roll-number" required
+                            placeholder="Enter your 7-digit College Roll Number"
+                            maxlength="7"
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-lg">
+            </div>
+            <div>
+                <label for="student-name" class="block text-lg font-medium text-gray-700">Name</label>
+                <input type="text" id="student-name" name="student-name" disabled
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm sm:text-lg">
+            </div>
+            <div>
+                <label for="degree" class="block text-lg font-medium text-gray-700">Degree</label>
+                <input type="text" id="degree" name="degree" disabled
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm sm:text-lg">
+            </div>
+            <div>
+                <label for="stream" class="block text-lg font-medium text-gray-700">Stream</label>
+                <input type="text" id="stream" name="stream" disabled
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm sm:text-lg">
+            </div>
+            <div>
+                <label for="section" class="block text-lg font-medium text-gray-700">Section</label>
+                <input type="text" id="section" name="section" disabled
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm sm:text-lg">
+            </div>
+            <div>
+                <label for="year" class="block text-lg font-medium text-gray-700">Year</label>
+                <input type="text" id="year" name="year" disabled
+                            class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm sm:text-lg">
+            </div>
+            <div>
+                <button type="submit" id="search-button" disabled
+                             class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                    Your Assignment
+                </button>
+            </div>
+        </form>
+
+        <div id="result-container" class="mt-8">
+        </div>
+    </div>
+
+    <script>
+        // Data for ECE Department, Section A
+        const csvFileA = `Name,Roll No.,Attendance
+Shubham Roy,2452001.0,52.0
+Sohini Mukherjee,2452002.0,52.0
+Roopkatha Ghosh,2452003.0,0.0
+Nilankur Laskar,2452004.0,43.0
+Harsh Kumar,2452005.0,48.0
+Aneesh Pal,2452006.0,61.0
+Anushka Malakar,2452007.0,52.0
+Sohini Mitra,2452008.0,74.0
+Jishnu Pal,2452009.0,13.0
+Samriddha Chatterjee,2452010.0,26.0
+Rupankar Das,2452011.0,9.0
+Supratit Ghose,2452012.0,4.0
+Isha Gaur,2452013.0,43.0
+Saptashwa Bhattacharjee,2452015.0,39.0
+Soham Dutta,2452016.0,17.0
+Arka Patra,2452017.0,22.0
+Soumik Patra,2452018.0,4.0
+Arya Sedkhar Roy,2452019.0,35.0
+Aadityaa Sardar,2452020.0,22.0
+Priyanshu Raj,2452021.0,30.0
+Sudipta Kumar Nayak,2452022.0,52.0
+Ankan Bera,2452023.0,0.0
+Rounak Sah,2452025.0,22.0
+Ranit Mohanta,2452026.0,13.0
+Devanand Mahto,2452027.0,17.0
+Moinak Chakraborty,2452028.0,30.0
+Dipankar Dawn,2452029.0,52.0
+Sneha Lai,2452030.0,0.0
+Ushasi Dasgupta,2452031.0,70.0
+Anubhab Kundu,2452032.0,35.0
+Srijan De,2452033.0,0.0
+Ayushi Singh,2452034.0,22.0
+Rupanjan Dutta,2452035.0,70.0
+Akash Datta,2452036.0,17.0
+Ritabrata Majumdar,2452037.0,52.0
+Agniva Bhattacharya,2452038.0,52.0
+Pritam Kumar,2452039.0,17.0
+Ayush Mondal,2452040.0,35.0
+Gourav,2452041.0,0.0
+Souvik Maji,2452042.0,22.0
+Rick Dey,2452043.0,43.0
+Snehargha Chakraborty,2452044.0,0.0
+Pratyush Sarkar,2452045.0,48.0
+Debarshrita Das,2452046.0,52.0
+Deep Ghosh,2452047.0,65.0
+Sayan Biswas,2452048.0,70.0
+Ritrish Bhaduri,2452049.0,4.0
+Soumyadeep Das Mandal,2452050.0,100.0
+Satkrit Ray,2452051.0,0.0
+Shubhayu Sinha,2452052.0,4.0
+Somiyo Roy,2452053.0,74.0
+Soumayasa Ghosh,2452054.0,74.0
+Akash Saha,2452055.0,87.0
+Chandril Saha,2452057.0,48.0
+Somnath Samaddar,2452059.0,78.0
+Aayush Kumar,2452060.0,30.0
+Prapti Bhowmick,2452182.0,11.0
+IRISH NASKAR,2452184.0,74.0
+ANJIT DEB MAJUMDER,2452186.0,26.0
+TANIMA SARKAR,2452187.0,32.0
+ARITRA MUKHERJEE,2452189.0,53.0`;
+
+    // Data for ECE Department, Section B
+    const csvFileB = `Name,Roll No.,Attendance
+Rounak Singh Raghuvanshi,2452024.0,24.0
+Sagar Sharma,2452061.0,29.0
+Sneha Ghosal,2452062.0,10.0
+Shrija Bhukta,2452063.0,38.0
+Mohammad Hasanur Rahaman,2452064.0,14.0
+Aayushman Thakur,2452065.0,33.0
+Moksh Desai,2452066.0,29.0
+Debnil Ray,2452067.0,33.0
+Srija Banerjee,2452068.0,33.0
+Sinchan Mitra,2452069.0,57.0
+Aritra Kumar Sarkar,2452070.0,81.0
+Ayushmaan Manna,2452071.0,29.0
+Akash Kumar,2452072.0,5.0
+Anjistha Mukhopadhyay,2452073.0,52.0
+Rishita Baranwal,2452074.0,24.0
+Ashish Singh,2452075.0,19.0
+Bipasha Nandi,2452076.0,38.0
+Ankan Sen,2452077.0,62.0
+Rounak Chowdhury,2452078.0,52.0
+Swagatam Chatterjee,2452080.0,43.0
+Anasuya Samui,2452081.0,67.0
+Ayhush Das,2452082.0,24.0
+Srija Mukhopadhyay,2452083.0,86.0
+Prince Agrawal,2452084.0,19.0
+Kunal Kumar,2452086.0,24.0
+Ayush Kumar,2452087.0,24.0
+Shumedha Banerjee,2452088.0,52.0
+Debojit Patra,2452089.0,33.0
+Adrij Bera,2452090.0,24.0
+Soumadip Chanda,2452091.0,57.0
+Saptarshui Mal,2452092.0,24.0
+Aditya Kumar,2452093.0,14.0
+Anand Bhushan,2452094.0,19.0
+Sanchari Mondal,2452095.0,14.0
+Priyan Maiti,2452096.0,0.0
+Oliva Nath,2452097.0,19.0
+Angshuman Sarkar,2452098.0,10.0
+Arnava Hazra,2452099.0,71.0
+Ankur Kumar,2452101.0,19.0
+Arnab Ghosh,2452102.0,24.0
+Arkaprava Das,2452104.0,14.0
+Arya Dholey,2452105.0,19.0
+Koustav Layek,2452106.0,24.0
+Sagnik Chattapadhyay,2452107.0,24.0
+Anshu Raj,2452108.0,33.0
+Aayan Ghosh,2452109.0,0.0
+Aniket Pal,2452110.0,29.0
+Udita Roy,2452111.0,29.0
+Ronit Mondal,2452112.0,24.0
+Aditya Nandy,2452113.0,100.0
+Sayan Roy,2452114.0,33.0
+Suptotthita Mahapatra,2452115.0,19.0
+Teesta Mukherjee,2452116.0,43.0
+Debjit Mishra,2452117.0,33.0
+Ritam Mukherjee,2452118.0,24.0
+MANOSEEJ CHAUDHURI,2452179.0,100.0
+DARSHEEL PARMAR,2452183.0,67.0
+ARBIND KUMAR,2452185.0,53.0
+JOYEETRI CHAKRABORTY,2452188.0,87.0`;
+
+	// Data for ECE Department, Section C
+    const csvFileC = `Name,Roll No.,Attendance
+Anshu Kumar,2452119.0,24.0
+Dwaipayan Chandra,2452120.0,52.0
+Rishav Patel,2452121.0,28.0
+Sneha Jha,2452122.0,56.0
+Kritika Kumari,2452123.0,60.0
+Bitasta Das,2452124.0,70.0
+Arijit Maity,2452125.0,60.0
+Purbayan Hait,2452126.0,4.0
+Satyam Kumar,2452127.0,40.0
+Aditya Bose,2452128.0,20.0 
+Saikat Pramanik,2452129.0,72.0
+Prachi Tarway,2452131.0,32.0
+Bitisha Sarkar,2452132.0,44.0
+Aaryan Raj,2452133.0,96.0
+Bidisha Sinha,2452135.0,72.0
+Priyanshu Kumar Singh,2452136.0,32.0
+Samadrita Bag,2452137.0,16.0
+Moyinaak Dutta,2452138.0,72.0
+Ishan Das,2452139.0,96.0
+Debangshi Chakraborty,2452140.0,28.0
+Pranab Maity,2452141.0,0.0
+Silpi Sahoo,2452142.0,24.0
+Sayan Acharyya,2452143.0,56.0
+Prasansha Priya,2452144.0,20.0
+Pasbitra Maity,2452145.0,24.0
+Rupam Saha,2452146.0,56.0
+Krishnendu Sau,2452147.0,4.0
+Dhritish Mukherjee,2452148.0,4.0
+Ayush Kumar,2452149.0,28.0
+Anand Kumar,2452150.0,8.0
+Ritabrata Sen,2452153.0,28.0
+Samridhi Singh,2452154.0,56.0
+Debdarshee Mandal,2452155.0,0.0
+Ranit Pramanick,2452156.0,84.0
+Debojyoti Das,2452157.0,56.0
+Meghna Mahapatra,2452158.0,92.0
+Susmit Khanrah,2452159.0,52.0
+Sayantan Sasmal,2452160.0,36.0
+Soumik Samanta,2452161.0,40.0
+Subhadeep Dey,2452162.0,36.0
+Sayan Ghanty,2452164.0,48.0
+Soumya Adhikari,2452166.0,60.0
+Kunal Kishor,2452168.0,4.0
+Advay Mondal,2452169.0,72.0
+Aishanee Das,2452170.0,72.0
+Palash Mondal,2452171.0,60.0
+Barnik Chakraborty,2452172.0,88.0
+Aratrika Saha,2452173.0,72.0
+Sushovan Chatterjee,2452174.0,72.0
+Niloy Das,2452175.0,32.0
+Kaushani Mandal,2452176.0,60.0
+AARSHI GANGULY,2452177.0,100.0
+DHRUBAK RAY,2452178.0,4.0
+SRISHTI CHAKRABORTY,2452180.0,24.0
+ADEEB HAIDER,2452181.0,0.0`;
+        
+        const generatedCodes = {}; // Cache for generated codes
+
+        // A simple seeded pseudo-random number generator (PRNG) for reproducibility
+        function seededRandom(seed) {
+            let state = seed;
+            return function() {
+                state = (state * 1664525 + 1013904223) % 2**32;
+                return state / 2**32;
+            };
+        }
+
+        // A simple string hashing function to create a better seed
+        function hashString(str) {
+            let hash = 0;
+            if (str.length === 0) return hash;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0; // Convert to 32bit integer
+            }
+            return Math.abs(hash); // Use absolute value for the seed
+        }
+
+        /**
+        * Generates a unique and diverse set of question numbers for a given student based on attendance.
+        * @param {string} rollNumber - The student's roll number.
+        * @param {number} attendance - The student's attendance percentage.
+        * @param {object} allGeneratedCodes - A cache of all previously generated codes to check for collisions.
+        * @returns {string} A comma-separated string of unique question numbers.
+        */
+        function generateAssignmentQuestions(rollNumber, attendance, allGeneratedCodes) {
+            let seed = hashString(rollNumber.toString());
+            let finalQuestions;
+            let codeString;
+            const existingCodeStrings = new Set(Object.values(allGeneratedCodes));
+            const ranges = [
+                { min: 1, max: 7 }, { min: 8, max: 14 }, { min: 15, max: 21 },
+                { min: 22, max: 28 }, { min: 29, max: 35 }, { min: 36, max: 42 },
+                { min: 43, max: 48 }, { min: 49, max: 56 }, { min: 57, max: 63 },
+                { min: 64, max: 69 }, { min: 70, max: 75 },
+            ];
+            const m = 1; // Number of questions to select from each range for the base set.
+
+            let numExtraQuestions = 0;
+            if (attendance < 75 && attendance >= 50) {
+                numExtraQuestions = 5;
+            } else if (attendance < 50 && attendance >= 20) { // MODIFIED: Changed 25 to 20
+                numExtraQuestions = 10;
+            }
+
+            do {
+                const prng = seededRandom(seed);
+                let baseQuestions = [];
+
+                // 1. Generate base questions from ranges
+                ranges.forEach(range => {
+                    const numbersInRange = Array.from({ length: range.max - range.min + 1 }, (_, i) => range.min + i);
+                    // Shuffle the numbers in the range
+                    for (let i = numbersInRange.length - 1; i > 0; i--) {
+                        const j = Math.floor(prng() * (i + 1));
+                        [numbersInRange[i], numbersInRange[j]] = [numbersInRange[j], numbersInRange[i]];
+                    }
+                    const selectedNumbers = numbersInRange.slice(0, m);
+                    baseQuestions.push(...selectedNumbers);
+                });
+
+                finalQuestions = [...baseQuestions];
+
+                // 2. Generate extra questions if needed
+                if (numExtraQuestions > 0) {
+                    const allPossibleQuestions = Array.from({ length: 75 }, (_, i) => i + 1);
+                    // Create a pool of questions that are not in the base set
+                    const availableExtraQuestions = allPossibleQuestions.filter(q => !baseQuestions.includes(q));
+
+                    // Shuffle the available extra questions
+                    for (let i = availableExtraQuestions.length - 1; i > 0; i--) {
+                        const j = Math.floor(prng() * (i + 1));
+                        [availableExtraQuestions[i], availableExtraQuestions[j]] = [availableExtraQuestions[j], availableExtraQuestions[i]];
+                    }
+
+                    // Select the required number of extra questions
+                    const extraQuestions = availableExtraQuestions.slice(0, numExtraQuestions);
+                    finalQuestions.push(...extraQuestions);
+                }
+
+                // 3. Finalize and check for collisions
+                finalQuestions.sort((a, b) => a - b);
+                codeString = finalQuestions.join(', ');
+
+                seed++; // Increment seed for next attempt if a collision occurs
+            } while (existingCodeStrings.has(codeString));
+
+            return codeString;
+        }
+        
+        function parseCSV(csv) {
+            const lines = csv.trim().split('\n');
+            const data = [];
+            // Start from index 1 to skip the header line
+            for (let i = 1; i < lines.length; i++) {
+                const parts = lines[i].split(',');
+                if (parts.length >= 3) {
+                    const attendance = parts.pop().trim().replace('.0', '');
+                    const rollNo = parts.pop().trim().replace('.0', '');
+                    const name = parts.join(',').trim();
+                    if (name && rollNo && attendance) {
+                         data.push({ name: name, rollNumber: rollNo, attendance: parseInt(attendance, 10) });
+                    }
+                }
+            }
+            return data;
+        }
+
+        const studentsA = parseCSV(csvFileA).map(student => ({ ...student, section: 'A' }));
+    	const studentsB = parseCSV(csvFileB).map(student => ({ ...student, section: 'B' }));
+    	const studentsC = parseCSV(csvFileC).map(student => ({ ...student, section: 'C' }));
+        const students = [...studentsA, ...studentsB, ...studentsC];
+
+        const assignments = students.map(student => ({
+            ...student,
+            degree: 'B.Tech.',
+            stream: 'ECE',
+            year: 'Second',
+        }));
+        
+        const sections = [...new Set(assignments.map(a => a.section))];
+        const hasMultipleSections = sections.length > 1;
+
+        const rollNumberInput = document.getElementById('roll-number');
+        const nameInput = document.getElementById('student-name');
+        const degreeInput = document.getElementById('degree');
+        const streamInput = document.getElementById('stream');
+        const sectionInput = document.getElementById('section');
+        const yearInput = document.getElementById('year');
+        const searchButton = document.getElementById('search-button');
+        const resultContainer = document.getElementById('result-container');
+        
+        if (!hasMultipleSections) {
+            sectionInput.parentElement.classList.add('hidden');
+        }
+
+        function showErrorMessage(message) {
+            rollNumberInput.placeholder = message;
+            rollNumberInput.value = '';
+            rollNumberInput.classList.remove('border-gray-300', 'focus:ring-indigo-500');
+            rollNumberInput.classList.add('border-red-500', 'focus:ring-red-500');
+        }
+
+        function clearErrorMessage() {
+            rollNumberInput.placeholder = 'Enter your 7-digit roll number';
+            rollNumberInput.classList.remove('border-red-500', 'focus:ring-red-500');
+            rollNumberInput.classList.add('border-gray-300', 'focus:ring-indigo-500');
+        }
+        
+        function updateFormState() {
+            const rollNumberValue = rollNumberInput.value.trim();
+            const student = students.find(s => s.rollNumber === rollNumberValue);
+
+            nameInput.value = '';
+            degreeInput.value = '';
+            streamInput.value = '';
+            sectionInput.value = '';
+            yearInput.value = '';
+            searchButton.disabled = true;
+            resultContainer.innerHTML = '';
+
+            if (rollNumberValue.length === 7) {
+                if (student) {
+                    nameInput.value = student.name;
+                    degreeInput.value = 'B.Tech.';
+                    streamInput.value = 'ECE';
+                    if(hasMultipleSections) {
+                        sectionInput.value = student.section;
+                    }
+                    yearInput.value = 'Second';
+                    searchButton.disabled = false;
+                    clearErrorMessage();
+                } else {
+                    showErrorMessage('Student not found. Please check your information.');
+                }
+            } else {
+                clearErrorMessage();
+            }
+        }
+        
+        rollNumberInput.addEventListener('input', () => {
+            rollNumberInput.value = rollNumberInput.value.replace(/[^0-9]/g, '');
+            updateFormState();
+        });
+
+        document.getElementById('assignment-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            resultContainer.innerHTML = '';
+
+            const rollNumberValue = rollNumberInput.value.trim();
+            const studentAssignment = assignments.find(assignment => assignment.rollNumber === rollNumberValue);
+
+            if (studentAssignment) {
+                if (studentAssignment.attendance < 20) {
+                    const errorMessageDiv = document.createElement('div');
+                    errorMessageDiv.className = 'bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow-md fade-in';
+                    errorMessageDiv.innerHTML = `<p class="text-lg">Hi, <strong>${studentAssignment.name}</strong>, your assignment can not be generated as your attendance is less than 20%. Please meet the concerned faculty before 31/10/2025.</p>`;
+                    resultContainer.appendChild(errorMessageDiv);
+                    return;
+                }
+
+                const assignmentWrapper = document.createElement('div');
+                assignmentWrapper.id = 'assignment-view';
+                
+                if (!generatedCodes[rollNumberValue]) {
+                    generatedCodes[rollNumberValue] = generateAssignmentQuestions(rollNumberValue, studentAssignment.attendance, generatedCodes);
+                }
+                const uniqueCode = generatedCodes[rollNumberValue];
+                const assignmentDetailsText = `Hi, ${studentAssignment.name}. You are required to solve questions ${uniqueCode} from the Practice Set as your assignment for Module-III & Module-IV of MTH2101 (Introduction to Complex and Fourier Transform).`;
+
+                assignmentWrapper.innerHTML = `
+                    <div class="bg-indigo-50 border-l-4 border-indigo-400 p-6 rounded-lg shadow-md">
+                        <p class="text-indigo-700 text-justify text-lg">${assignmentDetailsText}</p>
+                    </div>
+                    <button id="generate-top-sheet-btn" class="w-full mt-4 flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-lg font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
+                        Generate Top Sheet
+                    </button>
+                `;
+                
+                const topSheetWrapper = document.createElement('div');
+                topSheetWrapper.id = 'top-sheet-view';
+                topSheetWrapper.className = 'hidden';
+                
+                const submissionDateObj = new Date();
+                const lastDateOfSubmission = '07/11/2025';
+                const [lastDay, lastMonth, lastYear] = lastDateOfSubmission.split('/');
+                const lastDateObj = new Date(+lastYear, +lastMonth - 1, +lastDay);
+                const submissionDate = submissionDateObj.toLocaleDateString('en-GB');
+                
+                let lateSubmissionHTML = '';
+                if (submissionDateObj > lastDateObj) {
+                    lateSubmissionHTML = '<h4 class="text-xl font-bold text-red-600 mt-2">Late Submission</h4>';
+                }
+
+                topSheetWrapper.innerHTML = `
+                    <div id="top-sheet-print-area" class="border-2 border-gray-800 p-8 space-y-6 bg-white flex flex-col justify-between" style="min-height: 297mm;">
+                        <div>
+                            <div class="text-center">
+                                <div class="space-y-2">
+                                    <h2 class="text-2xl font-bold text-gray-900">Heritage Institute of Technology Kolkata</h2>
+                                    <img src="https://www.heritageit.edu/imagesHITK/HIT1_270625.jpg" alt="Institute Logo" class="h-32 w-32 mx-auto my-4">
+                                    <h3 class="text-2xl font-bold text-gray-700">Assignment</h3>
+                                </div>
+                                <div class="space-y-4 text-lg text-gray-800 mt-6 text-center">
+                                    <p><strong>Paper Name:</strong> Introduction to Complex and Fourier Transform</p>
+                                    <p><strong>Paper Code:</strong> MTH2101</p>
+                                    <p><strong>Module:</strong> III & IV</p>
+                                    <p><strong>Submitted To:</strong> Dr. Souvik Ghosh</p>
+                                    <hr class="border-gray-400 my-4">
+                                    <p><strong>Submitted By:</strong></p>
+                                    <div class="space-y-2">
+                                        <p><strong>Name:</strong> ${studentAssignment.name}</p>
+                                        <p><strong>Roll Number:</strong> ${studentAssignment.rollNumber}</p>
+                                        <p><strong>Degree:</strong> ${studentAssignment.degree}</p>
+                                        <p><strong>Stream:</strong> ${studentAssignment.stream}</p>
+                                        ${hasMultipleSections ? `<p><strong>Section:</strong> ${studentAssignment.section}</p>` : ''}
+                                        <p><strong>Year:</strong> ${studentAssignment.year}</p>
+                                        <p><strong>Attendance:</strong> ${studentAssignment.attendance}%${studentAssignment.attendance < 50 ? ' <span class="font-semibold text-red-600">(Attach a Letter of Justification)</span>' : (studentAssignment.attendance < 75 ? ' <span class="font-semibold text-yellow-600">(Poor)</span>' : '')}</p>
+                                    </div>
+                                    <hr class="border-gray-400 my-4">
+                                    <div class="inline-block text-left"> <strong>Question Numbers:</strong>
+                                        <div class="max-w-lg break-words p-2 border border-gray-200 rounded-md mt-1 bg-gray-50">
+                                            ${uniqueCode}
+                                        </div>
+                                    </div>
+                                    <p><strong>Last Date of Submission:</strong> ${lastDateOfSubmission}</p>
+                                    <p><strong>Date of Submission:</strong> ${submissionDate}</p>
+                                    ${lateSubmissionHTML}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between mt-24 text-lg">
+                            <p class="border-t-2 border-gray-900 pt-2"><strong>Signature of the Student</strong></p>
+                            <p class="border-t-2 border-gray-900 pt-2"><strong>Signature of the Faculty</strong></p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between mt-6">
+                        <button id="back-to-assignment-btn" class="py-2 px-6 border border-gray-300 rounded-md shadow-sm text-lg font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Back</button>
+                        <button id="print-btn" class="py-2 px-8 border border-transparent rounded-md shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Print</button>
+                    </div>
+                `;
+
+                resultContainer.appendChild(assignmentWrapper);
+                resultContainer.appendChild(topSheetWrapper);
+
+                document.getElementById('generate-top-sheet-btn').addEventListener('click', () => {
+                    assignmentWrapper.classList.add('hidden');
+                    topSheetWrapper.classList.remove('hidden');
+                });
+
+                document.getElementById('back-to-assignment-btn').addEventListener('click', () => {
+                    topSheetWrapper.classList.add('hidden');
+                    assignmentWrapper.classList.remove('hidden');
+                });
+
+                document.getElementById('print-btn').addEventListener('click', () => {
+                    window.print();
+                });
+
+                requestAnimationFrame(() => {
+                    assignmentWrapper.classList.add('fade-in');
+                });
+
+            } else {
+                showErrorMessage('Student not found. Please check your information.');
+            }
+        });
+    </script>
+
+</body>
+</html>
